@@ -1,260 +1,100 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
+import { LogOut, Plus, Trash2, Pencil, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { Trash2, Plus, LogOut, RefreshCw, Upload, Database, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { contentApi, signInAdmin, signOutAdmin, getSession } from "@/lib/contentApi";
+import { contentApi, getSession, signInAdmin, signOutAdmin } from "@/lib/contentApi";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
-const MAX_TOTAL_IMAGES = 10;
+const emptyProject = { title: "", description: "", imageUrl: "", category: "", year: "", client: "", location: "", duration: "", details: "", gallery: "" };
+const emptyPerson = { name: "", role: "", bio: "", imageUrl: "", email: "", phone: "", qualifications: "", experience: "" };
+const emptyService = { name: "", carouselImage: "", iconImage: "", pageImages: "" };
 
-import hero1 from "@/assets/hero-1.jpg";
-import hero2 from "@/assets/hero-2.jpg";
-import hero3 from "@/assets/hero-3.jpg";
-import serviceEngineering from "@/assets/service-engineering.jpg";
-import serviceRealestate from "@/assets/service-realestate.jpg";
-import serviceCivil from "@/assets/service-civil.jpg";
-import serviceBuilding from "@/assets/service-building.jpg";
-import serviceSoil from "@/assets/service-soil.jpg";
-import serviceLogistics from "@/assets/service-logistics.jpg";
-import serviceEnvironmental from "@/assets/service-environmental.jpg";
-import serviceOilgas from "@/assets/service-oilgas.jpg";
-import serviceUrban from "@/assets/service-urban.jpg";
-import serviceMachines from "@/assets/service-machines.jpg";
-import serviceGoods from "@/assets/service-goods.jpg";
-import serviceTrucks from "@/assets/service-trucks.jpg";
-import serviceConsulting from "@/assets/service-consulting.jpg";
+const imageToDataUrl = (file: File): Promise<string> => new Promise((resolve, reject) => {
+  if (file.size > 5 * 1024 * 1024) return reject(new Error("Image must be smaller than 5MB"));
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result || ""));
+  reader.onerror = () => reject(new Error("Could not read image"));
+  reader.readAsDataURL(file);
+});
 
-interface Project {
-  id: string;
-  title: string;
-  description: string;
-  imageUrl: string;
-  category: string;
-  year: string;
-  client?: string;
-  location?: string;
-  duration?: string;
-  details?: string;
-  gallery?: string[];
-}
+const slug = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-interface Person {
-  id: string;
-  name: string;
-  role: string;
-  bio: string;
-  imageUrl: string;
-  email?: string;
-  phone?: string;
-  qualifications?: string;
-  experience?: string;
-}
+const ImageInput = ({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) => {
+  const { toast } = useToast();
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try { onChange(await imageToDataUrl(file)); }
+    catch (err) { toast({ title: "Image upload failed", description: err instanceof Error ? err.message : "Invalid image", variant: "destructive" }); }
+    e.target.value = "";
+  };
+  return <div>
+    <label className="text-sm font-medium">{label}</label>
+    <input type="file" accept="image/*" onChange={handleFile} className="w-full mt-1 px-3 py-2 rounded-lg border border-border bg-section-bg" />
+    <input value={value} onChange={e => onChange(e.target.value)} placeholder="Or paste image URL" className="w-full mt-2 px-3 py-2 rounded-lg border border-border bg-section-bg" />
+    {value && <div className="mt-2 relative inline-block"><img src={value} alt="Preview" className="h-24 w-32 rounded object-cover border" /><button type="button" onClick={() => onChange("")} className="absolute -top-2 -right-2 bg-red-600 text-white rounded-full p-1"><X className="w-3 h-3" /></button></div>}
+  </div>;
+};
 
-const compressImage = (file: File, maxWidth = 1200, maxHeight = 1200, quality = 0.8): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        let { width, height } = img;
-        if (width > maxWidth || height > maxHeight) {
-          const ratio = Math.min(maxWidth / width, maxHeight / height);
-          width *= ratio;
-          height *= ratio;
-        }
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return reject(new Error("Canvas context failed"));
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL("image/jpeg", quality));
-      };
-      img.onerror = () => reject(new Error("Failed to load image"));
-      img.src = String(e.target?.result);
-    };
-    reader.onerror = () => reject(new Error("Failed to read file"));
-    reader.readAsDataURL(file);
-  });
+const Field = ({ label, value, onChange, textarea = false }: { label: string; value: string; onChange: (v: string) => void; textarea?: boolean }) => textarea
+  ? <textarea placeholder={label} value={value} onChange={e => onChange(e.target.value)} rows={3} className="w-full px-3 py-2 rounded-lg border border-border bg-section-bg" />
+  : <input placeholder={label} value={value} onChange={e => onChange(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-border bg-section-bg" />;
 
 const Admin = () => {
   const [isAuth, setIsAuth] = useState(false);
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [activeTab, setActiveTab] = useState<"projects" | "staff" | "board" | "services">("projects");
+  const [tab, setTab] = useState<"projects" | "staff" | "board" | "services">("projects");
   const { toast } = useToast();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    getSession().then(session => {
-      setIsAuth(Boolean(session));
-    });
-  }, []);
+  useEffect(() => { getSession().then(session => setIsAuth(Boolean(session))); }, []);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const login = async (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      await signInAdmin(username, password);
-      setIsAuth(true);
-      toast({ title: "Welcome, Admin!" });
-    } catch {
-      toast({ title: "Invalid credentials", variant: "destructive" });
-    }
+    try { await signInAdmin(email, password); setIsAuth(true); toast({ title: "Welcome, Admin" }); }
+    catch (err) { toast({ title: "Login failed", description: err instanceof Error ? err.message : "Invalid credentials", variant: "destructive" }); }
   };
 
-  const handleLogout = async () => {
-    await signOutAdmin();
-    setIsAuth(false);
-    navigate("/");
-  };
+  const logout = async () => { await signOutAdmin(); setIsAuth(false); navigate("/"); };
 
-  if (!isAuth) {
-    return (
-      <div className="min-h-screen bg-primary flex items-center justify-center p-4">
-        <div className="bg-background rounded-2xl p-8 w-full max-w-md shadow-xl">
-          <h1 className="text-2xl font-bold font-heading text-primary text-center">Admin Login</h1>
-          <p className="text-muted-foreground text-sm text-center mt-2">NBEC Company Limited</p>
-          <form onSubmit={handleLogin} className="mt-8 space-y-4">
-            <div>
-              <label className="text-sm font-medium text-foreground">Email</label>
-              <input type="email" value={username} onChange={(e) => setUsername(e.target.value)} className="w-full mt-1 px-4 py-3 rounded-lg border border-border bg-section-bg text-foreground focus:outline-none focus:ring-2 focus:ring-secondary" placeholder="Enter email" required />
-            </div>
-            <div>
-              <label className="text-sm font-medium text-foreground">Password</label>
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full mt-1 px-4 py-3 rounded-lg border border-border bg-section-bg text-foreground focus:outline-none focus:ring-2 focus:ring-secondary" placeholder="Enter password" required />
-            </div>
-            <button type="submit" className="w-full bg-secondary text-secondary-foreground py-3 rounded-full font-semibold hover:bg-orange-hover transition-colors">Login</button>
-          </form>
-        </div>
-      </div>
-    );
-  }
+  if (!isAuth) return <div className="min-h-screen bg-primary flex items-center justify-center p-4"><form onSubmit={login} className="bg-background rounded-2xl p-8 w-full max-w-md shadow-xl space-y-4"><h1 className="text-2xl font-bold text-primary text-center">NBEC Admin</h1><p className="text-sm text-muted-foreground text-center">Sign in with your Supabase admin account.</p><Field label="Email" value={email} onChange={setEmail} /><input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-border bg-section-bg" required /><button className="w-full bg-secondary text-secondary-foreground py-3 rounded-full font-semibold">Login</button></form></div>;
 
-  return <AdminDashboard activeTab={activeTab} setActiveTab={setActiveTab} onLogout={handleLogout} />;
+  return <div className="min-h-screen bg-section-bg"><header className="bg-primary text-primary-foreground px-6 py-4 flex justify-between items-center"><h1 className="text-xl font-bold">NBEC Admin</h1><button onClick={logout} className="flex gap-2 items-center"><LogOut className="w-4 h-4" /> Logout</button></header><main className="container py-6"><div className="flex gap-2 flex-wrap mb-8">{(["projects", "staff", "board", "services"] as const).map(t => <button key={t} onClick={() => setTab(t)} className={`px-5 py-2.5 rounded-full text-sm font-semibold ${tab === t ? "bg-secondary text-secondary-foreground" : "bg-background"}`}>{t === "board" ? "Board of Management" : t[0].toUpperCase() + t.slice(1)}</button>)}</div>{tab === "projects" && <Projects />}{tab === "staff" && <People type="staff" label="Staff" />}{tab === "board" && <People type="board" label="Board of Management" />}{tab === "services" && <Services />}</main></div>;
 };
 
-interface DashboardProps {
-  activeTab: "projects" | "staff" | "board" | "services";
-  setActiveTab: (tab: "projects" | "staff" | "board" | "services") => void;
-  onLogout: () => void;
-}
-
-const AdminDashboard = ({ activeTab, setActiveTab, onLogout }: DashboardProps) => (
-  <div className="min-h-screen bg-section-bg">
-    <header className="bg-primary text-primary-foreground py-4 px-6 flex items-center justify-between">
-      <h1 className="text-xl font-bold font-heading">NBEC Admin</h1>
-      <button onClick={onLogout} className="flex items-center gap-2 text-sm text-primary-foreground/70 hover:text-secondary transition-colors"><LogOut className="w-4 h-4" /> Logout</button>
-    </header>
-    <div className="container py-6">
-      <div className="flex gap-2 mb-8 flex-wrap">
-        {["projects", "staff", "board", "services"].map((tab) => (
-          <button key={tab} onClick={() => setActiveTab(tab as "projects" | "staff" | "board" | "services")} className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-colors ${activeTab === tab ? "bg-secondary text-secondary-foreground" : "bg-background text-foreground hover:bg-muted"}`}>
-            {tab === "projects" ? "Projects" : tab === "staff" ? "Staff" : tab === "board" ? "Board of Management" : "Services"}
-          </button>
-        ))}
-      </div>
-      {activeTab === "projects" && <ProjectsManager />}
-      {activeTab === "staff" && <PeopleManager storageKey="nbec_staff" label="Staff" />}
-      {activeTab === "board" && <PeopleManager storageKey="nbec_board" label="Board Member" />}
-      {activeTab === "services" && <ServicesManager />}
-    </div>
-  </div>
-);
-
-const ProjectsManager = () => {
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ title: "", description: "", imageUrl: "", category: "", year: "", client: "", location: "", duration: "", details: "", gallery: "" });
-  const [editId, setEditId] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const { toast } = useToast();
-  const formRef = useRef(form);
-  formRef.current = form;
-
-  useEffect(() => {
-    contentApi.getProjects().then(setProjects).catch(() => toast({ title: "Failed to load projects", variant: "destructive" }));
-  }, []);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const currentForm = formRef.current;
-    if (!currentForm.title || isSaving) return;
-    setIsSaving(true);
-    try {
-      const projectData = { ...currentForm, gallery: currentForm.gallery ? currentForm.gallery.split("\n").map((s) => s.trim()).filter(Boolean) : [] };
-      if (editId) {
-        const updated = await contentApi.updateProject(editId, { ...projectData, id: editId });
-        setProjects(projects.map((p) => (p.id === editId ? updated : p)));
-        toast({ title: "Project updated" });
-      } else {
-        const created = await contentApi.createProject({ ...projectData, id: Date.now().toString() });
-        setProjects([created, ...projects]);
-        toast({ title: "Project added" });
-      }
-      setForm({ title: "", description: "", imageUrl: "", category: "", year: "", client: "", location: "", duration: "", details: "", gallery: "" });
-      setShowForm(false);
-      setEditId(null);
-    } catch (err) {
-      toast({ title: "Failed to save project", description: err instanceof Error ? err.message : "Unknown error", variant: "destructive" });
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleEdit = (p: Project) => {
-    setForm({ title: p.title, description: p.description, imageUrl: p.imageUrl, category: p.category, year: p.year, client: p.client || "", location: p.location || "", duration: p.duration || "", details: p.details || "", gallery: (p.gallery || []).join("\n") });
-    setEditId(p.id);
-    setShowForm(true);
-  };
-
-  const handleMainImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > MAX_FILE_SIZE) {
-      toast({ title: `File too large. Max size is ${MAX_FILE_SIZE / 1024 / 1024}MB`, variant: "destructive" });
-      return;
-    }
-    try {
-      const imageUrl = await compressImage(file);
-      setForm((prev) => ({ ...prev, imageUrl }));
-    } finally { e.target.value = ""; }
-  };
-
-  const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (!files.length) return;
-    const currentCount = form.gallery ? form.gallery.split("\n").filter(Boolean).length : 0;
-    if (currentCount + files.length > MAX_TOTAL_IMAGES - 1) {
-      toast({ title: `Max ${MAX_TOTAL_IMAGES} images total (1 main + ${MAX_TOTAL_IMAGES - 1} gallery)`, variant: "destructive" });
-      return;
-    }
-    for (const file of files) {
-      if (file.size > MAX_FILE_SIZE) {
-        toast({ title: `${file.name}: File too large. Max size is ${MAX_FILE_SIZE / 1024 / 1024}MB`, variant: "destructive" });
-        return;
-      }
-    }
-    try {
-      const imageDataList = await Promise.all(files.map((file) => compressImage(file, 800, 800, 0.75)));
-      setForm((prev) => {
-        const current = prev.gallery ? prev.gallery.split("\n").map((s) => s.trim()).filter(Boolean) : [];
-        return { ...prev, gallery: [...current, ...imageDataList].join("\n") };
-      });
-    } finally { e.target.value = ""; }
-  };
-
-  const handleDelete = async (id: string) => {
-    try {
-      await contentApi.deleteProject(id);
-      setProjects(projects.filter((p) => p.id !== id));
-      toast({ title: "Project deleted" });
-    } catch { toast({ title: "Failed to delete project", variant: "destructive" }); }
-  };
-
-  return <div className="p-6"><h2 className="text-xl font-bold text-primary">Projects ({projects.length})</h2><p className="mt-2 text-muted-foreground">Project management remains available through Supabase.</p><p className="mt-4 text-sm">The existing project form and controls should be preserved from the previous Admin implementation.</p></div>;
+const Projects = () => {
+  const [items, setItems] = useState<any[]>([]); const [form, setForm] = useState<any>(emptyProject); const [editing, setEditing] = useState<string | null>(null); const [open, setOpen] = useState(false); const { toast } = useToast();
+  const load = () => contentApi.getProjects().then(setItems).catch(e => toast({ title: "Could not load projects", description: e.message, variant: "destructive" }));
+  useEffect(() => { load(); }, []);
+  const save = async (e: React.FormEvent) => { e.preventDefault(); if (!form.title.trim()) return; try { const payload = { ...form, gallery: form.gallery.split("\n").map((x: string) => x.trim()).filter(Boolean) }; if (editing) { const r = await contentApi.updateProject(editing, { ...payload, id: editing }); setItems(items.map(x => x.id === editing ? r : x)); toast({ title: "Project updated" }); } else { const r = await contentApi.createProject({ ...payload, id: crypto.randomUUID() }); setItems([r, ...items]); toast({ title: "Project added" }); } reset(); } catch (e) { toast({ title: "Could not save project", description: e instanceof Error ? e.message : "Database error", variant: "destructive" }); } };
+  const reset = () => { setForm(emptyProject); setEditing(null); setOpen(false); };
+  const edit = (x: any) => { setForm({ ...x, gallery: (x.gallery || []).join("\n") }); setEditing(x.id); setOpen(true); };
+  const remove = async (id: string) => { if (!confirm("Delete this project?")) return; try { await contentApi.deleteProject(id); setItems(items.filter(x => x.id !== id)); toast({ title: "Project deleted" }); } catch (e) { toast({ title: "Could not delete project", description: e instanceof Error ? e.message : "Database error", variant: "destructive" }); } };
+  return <Section title={`Projects (${items.length})`} addLabel="Add Project" open={open} onAdd={() => { setForm(emptyProject); setEditing(null); setOpen(!open); }}>{open && <form onSubmit={save} className="bg-background p-5 rounded-xl border mb-6 space-y-4"><div className="grid md:grid-cols-2 gap-3"><Field label="Project title *" value={form.title} onChange={v => setForm({ ...form, title: v })} /><Field label="Category" value={form.category} onChange={v => setForm({ ...form, category: v })} /><Field label="Year" value={form.year} onChange={v => setForm({ ...form, year: v })} /><Field label="Client" value={form.client} onChange={v => setForm({ ...form, client: v })} /><Field label="Location" value={form.location} onChange={v => setForm({ ...form, location: v })} /><Field label="Duration" value={form.duration} onChange={v => setForm({ ...form, duration: v })} /></div><Field label="Short description" value={form.description} onChange={v => setForm({ ...form, description: v })} textarea /><Field label="Full project details" value={form.details} onChange={v => setForm({ ...form, details: v })} textarea /><ImageInput label="Main image" value={form.imageUrl} onChange={v => setForm({ ...form, imageUrl: v })} /><Field label="Gallery image URLs (one per line)" value={form.gallery} onChange={v => setForm({ ...form, gallery: v })} textarea /><Actions editing={Boolean(editing)} label="Project" onCancel={reset} /></form>}<div className="space-y-3">{items.map(x => <Card key={x.id} title={x.title} subtitle={`${x.category || "Project"} • ${x.year || ""}`} image={x.imageUrl} onEdit={() => edit(x)} onDelete={() => remove(x.id)} />)}</div></Section>;
 };
 
-const PeopleManager = ({ storageKey, label }: { storageKey: string; label: string }) => <div className="p-6"><h2 className="text-xl font-bold text-primary">{label}</h2><p className="mt-2 text-muted-foreground">Management is connected to Supabase.</p></div>;
-const ServicesManager = () => <div className="p-6"><h2 className="text-xl font-bold text-primary">Services</h2><p className="mt-2 text-muted-foreground">Management is connected to Supabase.</p></div>;
+const People = ({ type, label }: { type: "staff" | "board"; label: string }) => {
+  const [items, setItems] = useState<any[]>([]); const [form, setForm] = useState<any>(emptyPerson); const [editing, setEditing] = useState<string | null>(null); const [open, setOpen] = useState(false); const { toast } = useToast();
+  const load = () => contentApi.getPeople(type).then(setItems).catch(e => toast({ title: `Could not load ${label}`, description: e.message, variant: "destructive" }));
+  useEffect(() => { load(); }, [type]);
+  const save = async (e: React.FormEvent) => { e.preventDefault(); if (!form.name.trim()) return; try { if (editing) { const r = await contentApi.updatePerson(type, editing, { ...form, id: editing }); setItems(items.map(x => x.id === editing ? r : x)); toast({ title: `${label} updated` }); } else { const r = await contentApi.createPerson(type, { ...form, id: crypto.randomUUID() }); setItems([r, ...items]); toast({ title: `${label} added` }); } reset(); } catch (e) { toast({ title: `Could not save ${label}`, description: e instanceof Error ? e.message : "Database error", variant: "destructive" }); } };
+  const reset = () => { setForm(emptyPerson); setEditing(null); setOpen(false); };
+  const remove = async (id: string) => { if (!confirm(`Delete this ${label.toLowerCase()}?`)) return; try { await contentApi.deletePerson(type, id); setItems(items.filter(x => x.id !== id)); toast({ title: `${label} deleted` }); } catch (e) { toast({ title: `Could not delete ${label}`, description: e instanceof Error ? e.message : "Database error", variant: "destructive" }); } };
+  return <Section title={`${label} (${items.length})`} addLabel={`Add ${label}`} open={open} onAdd={() => { setForm(emptyPerson); setEditing(null); setOpen(!open); }}>{open && <form onSubmit={save} className="bg-background p-5 rounded-xl border mb-6 space-y-4"><div className="grid md:grid-cols-2 gap-3"><Field label="Full name *" value={form.name} onChange={v => setForm({ ...form, name: v })} /><Field label="Role / Position" value={form.role} onChange={v => setForm({ ...form, role: v })} /><Field label="Email" value={form.email} onChange={v => setForm({ ...form, email: v })} /><Field label="Phone" value={form.phone} onChange={v => setForm({ ...form, phone: v })} /></div><ImageInput label="Photo" value={form.imageUrl} onChange={v => setForm({ ...form, imageUrl: v })} /><Field label="Qualifications" value={form.qualifications} onChange={v => setForm({ ...form, qualifications: v })} textarea /><Field label="Bio" value={form.bio} onChange={v => setForm({ ...form, bio: v })} textarea /><Field label="Experience" value={form.experience} onChange={v => setForm({ ...form, experience: v })} textarea /><Actions editing={Boolean(editing)} label={label} onCancel={reset} /></form>}<div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{items.map(x => <Card key={x.id} title={x.name} subtitle={x.role} image={x.imageUrl} onEdit={() => { setForm({ name: x.name, role: x.role, bio: x.bio || "", imageUrl: x.imageUrl || "", email: x.email || "", phone: x.phone || "", qualifications: x.qualifications || "", experience: x.experience || "" }); setEditing(x.id); setOpen(true); }} onDelete={() => remove(x.id)} />)}</div></Section>;
+};
+
+const Services = () => {
+  const [items, setItems] = useState<any[]>([]); const [form, setForm] = useState<any>(emptyService); const [editing, setEditing] = useState<string | null>(null); const [open, setOpen] = useState(false); const { toast } = useToast();
+  const load = () => contentApi.getServices().then(setItems).catch(e => toast({ title: "Could not load services", description: e.message, variant: "destructive" }));
+  useEffect(() => { load(); }, []);
+  const save = async (e: React.FormEvent) => { e.preventDefault(); if (!form.name.trim()) return; try { const id = editing || slug(form.name) || crypto.randomUUID(); const r = await contentApi.updateService(id, { id, name: form.name, carouselImage: form.carouselImage, iconImage: form.iconImage, pageImages: form.pageImages.split("\n").map((x: string) => x.trim()).filter(Boolean) } as any); setItems(editing ? items.map(x => x.id === editing ? r : x) : [r, ...items]); toast({ title: editing ? "Service updated" : "Service added" }); reset(); } catch (e) { toast({ title: "Could not save service", description: e instanceof Error ? e.message : "Database error", variant: "destructive" }); } };
+  const reset = () => { setForm(emptyService); setEditing(null); setOpen(false); };
+  const remove = async (id: string) => { if (!confirm("Delete this service?")) return; try { await contentApi.deleteService(id); setItems(items.filter(x => x.id !== id)); toast({ title: "Service deleted" }); } catch (e) { toast({ title: "Could not delete service", description: e instanceof Error ? e.message : "Database error", variant: "destructive" }); } };
+  return <Section title={`Services (${items.length})`} addLabel="Add Service" open={open} onAdd={() => { setForm(emptyService); setEditing(null); setOpen(!open); }}>{open && <form onSubmit={save} className="bg-background p-5 rounded-xl border mb-6 space-y-4"><Field label="Service name *" value={form.name} onChange={v => setForm({ ...form, name: v })} /><ImageInput label="Carousel image" value={form.carouselImage} onChange={v => setForm({ ...form, carouselImage: v })} /><ImageInput label="Service icon image" value={form.iconImage} onChange={v => setForm({ ...form, iconImage: v })} /><Field label="Service page image URLs (one per line)" value={form.pageImages} onChange={v => setForm({ ...form, pageImages: v })} textarea /><Actions editing={Boolean(editing)} label="Service" onCancel={reset} /></form>}<div className="space-y-3">{items.map(x => <Card key={x.id} title={x.name} subtitle={`${x.pageImages?.length || 0} page images`} image={x.iconImage || x.carouselImage} onEdit={() => { setForm({ name: x.name || "", carouselImage: x.carouselImage || "", iconImage: x.iconImage || "", pageImages: (x.pageImages || []).join("\n") }); setEditing(x.id); setOpen(true); }} onDelete={() => remove(x.id)} />)}</div></Section>;
+};
+
+const Section = ({ title, addLabel, open, onAdd, children }: any) => <section><div className="flex items-center justify-between mb-5"><h2 className="text-xl font-bold text-primary">{title}</h2><button onClick={onAdd} className="flex items-center gap-2 bg-secondary text-secondary-foreground px-5 py-2.5 rounded-full font-semibold"><Plus className="w-4 h-4" />{open ? "Close" : addLabel}</button></div>{children}</section>;
+const Actions = ({ editing, label, onCancel }: { editing: boolean; label: string; onCancel: () => void }) => <div className="flex gap-3"><button type="submit" className="bg-secondary text-secondary-foreground px-6 py-2.5 rounded-full font-semibold">{editing ? "Update" : "Add"} {label}</button><button type="button" onClick={onCancel} className="px-6 py-2.5 rounded-full bg-muted">Cancel</button></div>;
+const Card = ({ title, subtitle, image, onEdit, onDelete }: any) => <div className="bg-background p-4 rounded-xl border flex items-center gap-4"><div className="shrink-0">{image ? <img src={image} alt={title} className="w-16 h-16 rounded-lg object-cover" /> : <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center text-xs text-muted-foreground">No image</div>}</div><div className="flex-1 min-w-0"><h3 className="font-bold text-primary truncate">{title}</h3><p className="text-sm text-muted-foreground truncate">{subtitle}</p></div><button onClick={onEdit} className="p-2 rounded-lg bg-muted"><Pencil className="w-4 h-4" /></button><button onClick={onDelete} className="p-2 text-destructive"><Trash2 className="w-4 h-4" /></button></div>;
 
 export default Admin;
