@@ -147,8 +147,8 @@ const AdminDashboard = ({ activeTab, setActiveTab, onLogout }: DashboardProps) =
     </header>
     <div className="container py-6">
       <div className="flex gap-2 mb-8 flex-wrap">
-        {(["projects", "staff", "board", "services"] as const).map((tab) => (
-          <button key={tab} onClick={() => setActiveTab(tab)} className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-colors ${activeTab === tab ? "bg-secondary text-secondary-foreground" : "bg-background text-foreground hover:bg-muted"}`}>
+        {["projects", "staff", "board", "services"].map((tab) => (
+          <button key={tab} onClick={() => setActiveTab(tab as "projects" | "staff" | "board" | "services")} className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-colors ${activeTab === tab ? "bg-secondary text-secondary-foreground" : "bg-background text-foreground hover:bg-muted"}`}>
             {tab === "projects" ? "Projects" : tab === "staff" ? "Staff" : tab === "board" ? "Board of Management" : "Services"}
           </button>
         ))}
@@ -215,7 +215,8 @@ const ProjectsManager = () => {
       return;
     }
     try {
-      setForm((prev) => ({ ...prev, imageUrl: await compressImage(file) }));
+      const imageUrl = await compressImage(file);
+      setForm((prev) => ({ ...prev, imageUrl }));
     } finally { e.target.value = ""; }
   };
 
