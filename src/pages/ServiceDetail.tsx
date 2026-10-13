@@ -7,6 +7,7 @@ import { contentApi, ServiceConfig } from "@/lib/contentApi";
 
 // Fallback static data for services
 const FALLBACK_SERVICES: ServiceConfig[] = [
+  { id: "engineering-construction", name: "Engineering & Construction" },
   { id: "architectural-structural", name: "Architectural/Structural Engineering" },
   { id: "real-estate", name: "Real Estate Development" },
   { id: "civil-electrical-mechanical", name: "Civil, Electrical/Mechanical Engineering" },
@@ -23,6 +24,7 @@ const FALLBACK_SERVICES: ServiceConfig[] = [
 ];
 
 const STATIC_IMAGES: Record<string, string> = {
+  "engineering-construction": "/src/assets/service-engineering.jpg",
   "architectural-structural": "/src/assets/service-engineering.jpg",
   "real-estate": "/src/assets/service-realestate.jpg",
   "civil-electrical-mechanical": "/src/assets/service-civil.jpg",
@@ -364,8 +366,8 @@ const ServiceDetail = () => {
     );
   }
 
-  const content = SERVICE_CONTENT[service.id] || SERVICE_CONTENT["architectural-structural"];
-  const imageUrl = service.carouselImage || STATIC_IMAGES[service.id] || "/src/assets/service-engineering.jpg";
+  const content = SERVICE_CONTENT[service.id] || (service.id === "engineering-construction" ? SERVICE_CONTENT["architectural-structural"] : SERVICE_CONTENT["architectural-structural"]);
+  const imageUrl = service.carouselImage || STATIC_IMAGES[service.id] || STATIC_IMAGES["architectural-structural"];
   const iconUrl = service.iconImage || imageUrl;
 
   return (
