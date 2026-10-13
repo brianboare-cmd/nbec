@@ -7,6 +7,7 @@ import { contentApi, ServiceConfig } from "@/lib/contentApi";
 
 // Fallback static data
 const FALLBACK_SERVICES: ServiceConfig[] = [
+  { id: "engineering-construction", name: "Engineering & Construction" },
   { id: "architectural-structural", name: "Architectural/Structural Engineering" },
   { id: "real-estate", name: "Real Estate Development" },
   { id: "civil-electrical-mechanical", name: "Civil, Electrical/Mechanical Engineering" },
@@ -24,6 +25,7 @@ const FALLBACK_SERVICES: ServiceConfig[] = [
 
 // Map service IDs to static images for fallback
 const STATIC_IMAGES: Record<string, string> = {
+  "engineering-construction": "/src/assets/service-engineering.jpg",
   "architectural-structural": "/src/assets/service-engineering.jpg",
   "real-estate": "/src/assets/service-realestate.jpg",
   "civil-electrical-mechanical": "/src/assets/service-civil.jpg",
@@ -79,7 +81,7 @@ const Services = () => {
           <div className="grid md:grid-cols-3 gap-8">
             {services.map((service) => {
               // Use carouselImage from API, fallback to static image
-              const imageUrl = service.carouselImage || STATIC_IMAGES[service.id] || "/src/assets/service-engineering.jpg";
+              const imageUrl = service.carouselImage || STATIC_IMAGES[service.id] || STATIC_IMAGES["engineering-construction"];
               return (
                 <Link
                   key={service.id}
