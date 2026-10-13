@@ -386,11 +386,6 @@ const ServiceDetail = () => {
         <img src={imageUrl} alt={service.name} className="absolute inset-0 h-full w-full object-cover object-center" />
         <div className="absolute inset-0 bg-navy-dark/80" />
         <div className="relative z-10 container text-center">
-          {service.iconImage && (
-            <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl border border-white/30 bg-white/10 p-2 shadow-lg backdrop-blur-sm md:h-24 md:w-24">
-              <img src={iconUrl} alt={`${service.name} icon`} className="h-full w-full object-contain" />
-            </div>
-          )}
           <h1 className="text-4xl md:text-6xl font-bold font-heading text-primary-foreground">{service.name}</h1>
           <p className="mt-4 text-primary-foreground/70">Home / Services / {service.name}</p>
         </div>
