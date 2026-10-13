@@ -42,7 +42,7 @@ const ServicesSection = () => {
       .then((remote) => {
         if (remote && remote.length > 0) {
           const merged = FALLBACK_SERVICES.map((ds) => {
-            const found = remote.find((r: ServiceConfig) => r.id === ds.id);
+            const found = remote.find((r: ServiceConfig) => r.id === ds.id || (ds.id === "engineering-construction" && /engineering|construction/i.test(r.name)));
             return found ? { ...ds, ...found } : ds;
           });
           setServices(merged);
