@@ -328,7 +328,7 @@ const ServiceDetail = () => {
     contentApi
       .getServices()
       .then((remote) => {
-        const found = remote?.find((r: ServiceConfig) => r.id === id);
+        const found = remote?.find((r: ServiceConfig) => r.id === id || (id === "engineering-construction" && /engineering|construction/i.test(r.name)));
         if (found) {
           setService(found);
         } else {
