@@ -3,6 +3,14 @@ import { useParams, Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import hero3 from "@/assets/hero-3.jpg";
+import serviceEng from "@/assets/service-engineering.jpg";
+import serviceRe from "@/assets/service-realestate.jpg";
+import serviceCon from "@/assets/service-consulting.jpg";
+import serviceLog from "@/assets/service-logistics.jpg";
+import serviceBuilding from "@/assets/service-building.jpg";
+import serviceOilgas from "@/assets/service-oilgas.jpg";
+import serviceUrban from "@/assets/service-urban.jpg";
+import serviceMachines from "@/assets/service-machines.jpg";
 import { contentApi, ServiceConfig } from "@/lib/contentApi";
 
 // Fallback static data for services
@@ -24,20 +32,20 @@ const FALLBACK_SERVICES: ServiceConfig[] = [
 ];
 
 const STATIC_IMAGES: Record<string, string> = {
-  "engineering-construction": "/src/assets/service-engineering.jpg",
-  "architectural-structural": "/src/assets/service-engineering.jpg",
-  "real-estate": "/src/assets/service-realestate.jpg",
-  "civil-electrical-mechanical": "/src/assets/service-civil.jpg",
-  "building-construction": "/src/assets/service-building.jpg",
-  "soil-engineering-surveying": "/src/assets/service-soil.jpg",
-  "logistics-transport": "/src/assets/service-logistics.jpg",
-  "environmental-risk": "/src/assets/service-environmental.jpg",
-  "oil-gas-mining": "/src/assets/service-oilgas.jpg",
-  "urban-planning": "/src/assets/service-urban.jpg",
-  "import-cars-machines": "/src/assets/service-machines.jpg",
-  "general-goods-services": "/src/assets/service-goods.jpg",
-  "sales-hiring-equipment": "/src/assets/service-trucks.jpg",
-  "manpower-consulting": "/src/assets/service-consulting.jpg",
+  "engineering-construction": serviceEng,
+  "architectural-structural": serviceEng,
+  "real-estate": serviceRe,
+  "civil-electrical-mechanical": serviceEng,
+  "building-construction": serviceBuilding,
+  "soil-engineering-surveying": serviceEng,
+  "logistics-transport": serviceLog,
+  "environmental-risk": serviceEng,
+  "oil-gas-mining": serviceOilgas,
+  "urban-planning": serviceUrban,
+  "import-cars-machines": serviceMachines,
+  "general-goods-services": serviceEng,
+  "sales-hiring-equipment": serviceMachines,
+  "manpower-consulting": serviceCon,
 };
 
 const SERVICE_CONTENT: Record<string, {
@@ -375,7 +383,7 @@ const ServiceDetail = () => {
       <Navbar />
 
       <section className="relative pt-32 pb-20">
-        <img src={imageUrl} alt={service.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+        <img src={imageUrl} alt={service.name} className="absolute inset-0 h-full w-full object-cover object-center" />
         <div className="absolute inset-0 bg-navy-dark/80" />
         <div className="relative z-10 container text-center">
           <h1 className="text-4xl md:text-6xl font-bold font-heading text-primary-foreground">{service.name}</h1>
