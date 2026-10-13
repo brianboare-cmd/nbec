@@ -80,7 +80,7 @@ const Portfolio = () => {
                 >
                   <img src={cert.image} alt={cert.title} loading="lazy" decoding="async" className="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
                 </div>
-                <div className="p-5">
+                <div className="p-4 sm:p-5">
                   <h3 className="font-bold font-heading text-primary">{cert.title}</h3>
                   <p className="mt-1 text-muted-foreground text-sm">{cert.description}</p>
                 </div>
@@ -95,7 +95,7 @@ const Portfolio = () => {
         <div className="container">
           <h2 className="section-heading text-center">Project <span className="text-secondary">Showcase</span></h2>
           {loading ? (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mt-12">
+            <div className="grid grid-cols-1 gap-5 mt-8 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-7 sm:mt-10">
               {[...Array(6)].map((_, i) => (
                 <SkeletonCard key={i} />
               ))}
@@ -105,10 +105,10 @@ const Portfolio = () => {
           ) : (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mt-12">
               {projects.map((project) => (
-                <Link to={`/portfolio/${project.id}`} key={project.id} className="bg-background rounded-lg overflow-hidden border border-border hover:shadow-lg transition-shadow group block">
+                <Link to={`/portfolio/${project.id}`} key={project.id} className="group block min-w-0 overflow-hidden rounded-xl border border-border bg-background transition-all duration-300 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-secondary focus:ring-offset-2">
                   {project.imageUrl && (
-                    <div className="aspect-video overflow-hidden">
-                      <img src={project.imageUrl} alt={project.title} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                    <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+                      <img src={project.imageUrl} alt={project.title} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     </div>
                   )}
                   <div className="p-5">
@@ -116,8 +116,9 @@ const Portfolio = () => {
                       <span className="text-xs bg-secondary/20 text-secondary px-2 py-0.5 rounded-full font-medium">{project.category}</span>
                       <span className="text-xs text-muted-foreground">{project.year}</span>
                     </div>
-                    <h3 className="font-bold font-heading text-primary group-hover:text-secondary transition-colors">{project.title}</h3>
-                    <p className="mt-1 text-muted-foreground text-sm line-clamp-2">{project.description}</p>
+                    <h3 className="line-clamp-2 text-base font-bold font-heading leading-snug text-primary transition-colors group-hover:text-secondary sm:text-lg">{project.title}</h3>
+                    <p className="mt-2 line-clamp-3 text-sm leading-6 text-muted-foreground">{project.description}</p>
+                    <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-secondary">View project <span aria-hidden="true">→</span></span>
                   </div>
                 </Link>
               ))}
