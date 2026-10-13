@@ -3,6 +3,19 @@ import { Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import hero3 from "@/assets/hero-3.jpg";
+import serviceEngineering from "@/assets/service-engineering.jpg";
+import serviceRealestate from "@/assets/service-realestate.jpg";
+import serviceCivil from "@/assets/service-civil.jpg";
+import serviceBuilding from "@/assets/service-building.jpg";
+import serviceSoil from "@/assets/service-soil.jpg";
+import serviceLogistics from "@/assets/service-logistics.jpg";
+import serviceEnvironmental from "@/assets/service-environmental.jpg";
+import serviceOilgas from "@/assets/service-oilgas.jpg";
+import serviceUrban from "@/assets/service-urban.jpg";
+import serviceMachines from "@/assets/service-machines.jpg";
+import serviceGoods from "@/assets/service-goods.jpg";
+import serviceTrucks from "@/assets/service-trucks.jpg";
+import serviceConsulting from "@/assets/service-consulting.jpg";
 import { contentApi, ServiceConfig } from "@/lib/contentApi";
 
 // Fallback static data
@@ -23,27 +36,26 @@ const FALLBACK_SERVICES: ServiceConfig[] = [
   { id: "manpower-consulting", name: "Manpower Training/Development Consult." },
 ];
 
-// Map service IDs to static images for fallback
+// Import assets so Vite includes the correct production URLs in the build.
 const STATIC_IMAGES: Record<string, string> = {
-  "engineering-construction": "/src/assets/service-engineering.jpg",
-  "architectural-structural": "/src/assets/service-engineering.jpg",
-  "real-estate": "/src/assets/service-realestate.jpg",
-  "civil-electrical-mechanical": "/src/assets/service-civil.jpg",
-  "building-construction": "/src/assets/service-building.jpg",
-  "soil-engineering-surveying": "/src/assets/service-soil.jpg",
-  "logistics-transport": "/src/assets/service-logistics.jpg",
-  "environmental-risk": "/src/assets/service-environmental.jpg",
-  "oil-gas-mining": "/src/assets/service-oilgas.jpg",
-  "urban-planning": "/src/assets/service-urban.jpg",
-  "import-cars-machines": "/src/assets/service-machines.jpg",
-  "general-goods-services": "/src/assets/service-goods.jpg",
-  "sales-hiring-equipment": "/src/assets/service-trucks.jpg",
-  "manpower-consulting": "/src/assets/service-consulting.jpg",
+  "engineering-construction": serviceEngineering,
+  "architectural-structural": serviceEngineering,
+  "real-estate": serviceRealestate,
+  "civil-electrical-mechanical": serviceCivil,
+  "building-construction": serviceBuilding,
+  "soil-engineering-surveying": serviceSoil,
+  "logistics-transport": serviceLogistics,
+  "environmental-risk": serviceEnvironmental,
+  "oil-gas-mining": serviceOilgas,
+  "urban-planning": serviceUrban,
+  "import-cars-machines": serviceMachines,
+  "general-goods-services": serviceGoods,
+  "sales-hiring-equipment": serviceTrucks,
+  "manpower-consulting": serviceConsulting,
 };
 
 const Services = () => {
   const [services, setServices] = useState<ServiceConfig[]>(FALLBACK_SERVICES);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     contentApi
@@ -57,8 +69,7 @@ const Services = () => {
           setServices(merged);
         }
       })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .catch(() => {});
   }, []);
 
   return (
@@ -80,8 +91,8 @@ const Services = () => {
         <div className="container">
           <div className="grid md:grid-cols-3 gap-8">
             {services.map((service) => {
-              // Use carouselImage from API, fallback to static image
-              const imageUrl = service.carouselImage || STATIC_IMAGES[service.id] || STATIC_IMAGES["engineering-construction"];
+              // Prefer the admin-managed carousel image, then use a bundled fallback.
+              const imageUrl = service.carouselImage || STATIC_IMAGES[service.id] || serviceEngineering;
               return (
                 <Link
                   key={service.id}
