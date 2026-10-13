@@ -103,7 +103,7 @@ const Portfolio = () => {
           ) : projects.length === 0 ? (
             <p className="text-center text-muted-foreground mt-8">Projects coming soon. Check back later!</p>
           ) : (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mt-12">
+            <div className="grid grid-cols-1 gap-5 mt-8 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-7 sm:mt-10">
               {projects.map((project) => (
                 <Link to={`/portfolio/${project.id}`} key={project.id} className="group block min-w-0 overflow-hidden rounded-xl border border-border bg-background transition-all duration-300 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-secondary focus:ring-offset-2">
                   {project.imageUrl && (
