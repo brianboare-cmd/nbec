@@ -23,6 +23,8 @@ const ProjectDetail = () => {
   const { id } = useParams();
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeImage, setActiveImage] = useState<number | null>(null);
+  const [zoomedImage, setZoomedImage] = useState(false);
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
 
   useEffect(() => {
     contentApi.getProjects().then(setProjects).catch(() => setProjects([]));
@@ -33,9 +35,9 @@ const ProjectDetail = () => {
   useEffect(() => {
     if (activeImage === null) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setActiveImage(null);
-      if (event.key === "ArrowRight") setActiveImage((current) => current === null ? null : (current + 1) % galleryImages.length);
-      if (event.key === "ArrowLeft") setActiveImage((current) => current === null ? null : (current - 1 + galleryImages.length) % galleryImages.length);
+      if (event.key === "Escape") { setActiveImage(null); setZoomedImage(false); }
+      if (event.key === "ArrowRight") { setZoomedImage(false); setActiveImage((current) => current === null ? null : (current + 1) % galleryImages.length); }
+      if (event.key === "ArrowLeft") { setZoomedImage(false); setActiveImage((current) => current === null ? null : (current - 1 + galleryImages.length) % galleryImages.length); }
     };
     window.addEventListener("keydown", onKeyDown);
     document.body.style.overflow = "hidden";
@@ -141,7 +143,7 @@ const ProjectDetail = () => {
             </div>
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
               {galleryImages.map((url, i) => (
-                <button key={url + i} type="button" onClick={() => setActiveImage(i)} aria-label={`View project photo ${i + 1}`} className={`group relative overflow-hidden rounded-xl bg-muted text-left focus:outline-none focus:ring-2 focus:ring-secondary focus:ring-offset-2 ${i === 0 ? "col-span-2 aspect-[16/9] lg:col-span-2 lg:row-span-2 lg:aspect-auto" : "aspect-[4/3]"}`}>
+                <button key={url + i} type="button" onClick={() => { setActiveImage(i); setZoomedImage(false); }} aria-label={`View project photo ${i + 1}`} className={`group relative overflow-hidden rounded-xl bg-muted text-left focus:outline-none focus:ring-2 focus:ring-secondary focus:ring-offset-2 ${i === 0 ? "col-span-2 aspect-[16/9] lg:col-span-2 lg:row-span-2 lg:aspect-auto" : "aspect-[4/3]"}`}>
                   <img src={url} alt={`${project.title} — photo ${i + 1}`} loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                   <span className="absolute inset-0 bg-black/0 transition group-hover:bg-black/15" />
                 </button>
@@ -152,12 +154,50 @@ const ProjectDetail = () => {
       </main>
 
       {activeImage !== null && galleryImages[activeImage] && (
-        <div role="dialog" aria-modal="true" aria-label="Project photo viewer" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-3 sm:p-8" onClick={() => setActiveImage(null)}>
-          <button type="button" aria-label="Close gallery" className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white hover:bg-white/20" onClick={() => setActiveImage(null)}><X className="h-6 w-6" /></button>
-          {galleryImages.length > 1 && <button type="button" aria-label="Previous photo" className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-2 text-white hover:bg-white/20 sm:left-5" onClick={(e) => { e.stopPropagation(); setActiveImage((activeImage - 1 + galleryImages.length) % galleryImages.length); }}><ChevronLeft className="h-7 w-7" /></button>}
-          <img src={galleryImages[activeImage]} alt={`${project.title} — photo ${activeImage + 1}`} className="max-h-[86vh] max-w-full rounded-lg object-contain" onClick={(e) => e.stopPropagation()} />
-          {galleryImages.length > 1 && <button type="button" aria-label="Next photo" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-2 text-white hover:bg-white/20 sm:right-5" onClick={(e) => { e.stopPropagation(); setActiveImage((activeImage + 1) % galleryImages.length); }}><ChevronRight className="h-7 w-7" /></button>}
-          <p className="absolute bottom-3 left-0 right-0 text-center text-sm text-white/75">{activeImage + 1} of {galleryImages.length}</p>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Project photo viewer"
+          className="fixed inset-0 z-[100] flex flex-col bg-black/95 text-white"
+          onClick={() => { setActiveImage(null); setZoomedImage(false); }}
+          onTouchStart={(e) => setTouchStartX(e.touches[0]?.clientX ?? null)}
+          onTouchEnd={(e) => {
+            if (touchStartX === null || zoomedImage || galleryImages.length < 2) return;
+            const delta = e.changedTouches[0].clientX - touchStartX;
+            if (Math.abs(delta) > 45) {
+              setActiveImage((activeImage + (delta < 0 ? 1 : -1) + galleryImages.length) % galleryImages.length);
+            }
+            setTouchStartX(null);
+          }}
+        >
+          <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3 sm:px-6">
+            <span className="text-sm font-medium">{activeImage + 1} / {galleryImages.length} photos</span>
+            <div className="flex items-center gap-2">
+              <button type="button" aria-label={zoomedImage ? "Zoom out" : "Zoom image"} className="rounded-full bg-white/10 px-3 py-2 text-sm hover:bg-white/20" onClick={(e) => { e.stopPropagation(); setZoomedImage((value) => !value); }}>{zoomedImage ? "− Zoom out" : "+ Zoom"}</button>
+              <button type="button" aria-label="Close gallery" className="rounded-full bg-white/10 p-2 hover:bg-white/20" onClick={(e) => { e.stopPropagation(); setActiveImage(null); setZoomedImage(false); }}><X className="h-5 w-5" /></button>
+            </div>
+          </div>
+          <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto px-3 py-4 sm:px-16">
+            {galleryImages.length > 1 && <button type="button" aria-label="Previous photo" className="absolute left-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/10 p-2 hover:bg-white/20 sm:left-5" onClick={(e) => { e.stopPropagation(); setZoomedImage(false); setActiveImage((activeImage - 1 + galleryImages.length) % galleryImages.length); }}><ChevronLeft className="h-7 w-7" /></button>}
+            <img
+              src={galleryImages[activeImage]}
+              alt={`${project.title} — photo ${activeImage + 1}`}
+              className={`max-h-full max-w-full rounded-lg object-contain transition-transform duration-200 ${zoomedImage ? "scale-150 cursor-zoom-out" : "cursor-zoom-in"}`}
+              onClick={(e) => { e.stopPropagation(); setZoomedImage((value) => !value); }}
+              draggable={false}
+            />
+            {galleryImages.length > 1 && <button type="button" aria-label="Next photo" className="absolute right-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/10 p-2 hover:bg-white/20 sm:right-5" onClick={(e) => { e.stopPropagation(); setZoomedImage(false); setActiveImage((activeImage + 1) % galleryImages.length); }}><ChevronRight className="h-7 w-7" /></button>}
+          </div>
+          {galleryImages.length > 1 && (
+            <div className="flex shrink-0 gap-2 overflow-x-auto border-t border-white/10 px-4 py-3 sm:justify-center">
+              {galleryImages.map((url, i) => (
+                <button key={url + i} type="button" aria-label={`Show photo ${i + 1}`} onClick={(e) => { e.stopPropagation(); setActiveImage(i); setZoomedImage(false); }} className={`h-14 w-20 shrink-0 overflow-hidden rounded-md border-2 transition sm:h-16 sm:w-24 ${i === activeImage ? "border-white opacity-100" : "border-transparent opacity-55 hover:opacity-100"}`}>
+                  <img src={url} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="shrink-0 pb-3 text-center text-xs text-white/60">Swipe to browse · Tap image to zoom · Use ← → keys on desktop</p>
         </div>
       )}
 
