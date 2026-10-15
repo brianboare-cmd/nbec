@@ -1,5 +1,14 @@
 RewriteEngine On
 RewriteBase /
+
+# Serve sitemap and robots.txt as real static files, never the SPA fallback
+RewriteRule ^sitemap\.xml$ - [L]
+RewriteRule ^robots\.txt$ - [L]
+<IfModule mod_mime.c>
+  AddType application/xml .xml
+  AddType text/plain .txt
+</IfModule>
+
 RewriteRule ^index\.html$ - [L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
@@ -17,6 +26,8 @@ RewriteRule . /index.html [L]
 </IfModule>
 
 # Security headers
-Header always set X-Content-Type-Options nosniff
-Header always set X-Frame-Options DENY
-Header always set Referrer-Policy strict-origin-when-cross-origin
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options nosniff
+  Header always set X-Frame-Options DENY
+  Header always set Referrer-Policy strict-origin-when-cross-origin
+</IfModule>
