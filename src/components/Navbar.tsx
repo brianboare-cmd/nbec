@@ -21,12 +21,12 @@ const Navbar = () => {
   return (
     <header className="fixed top-0 left-0 right-0 z-50">
       <nav className="bg-background shadow-sm">
-        <div className="container flex items-center justify-between py-3">
-          <Link to="/" className="flex items-center gap-3">
-            <img src={nbecLogo} alt="NBEC Logo" className="h-12 w-auto" />
+        <div className="container flex items-center justify-between px-4 py-3">
+          <Link to="/" className="flex min-w-0 items-center gap-1.5">
+            <img src={nbecLogo} alt="NBEC Logo" className="h-10 w-auto shrink-0" />
             <div className="leading-tight">
               <span className="text-lg font-bold font-heading text-primary tracking-wide">NBEC</span>
-              <p className="text-[10px] text-muted-foreground tracking-wider uppercase font-bold">Engineering & Consultancy</p>
+              <p className="text-[10px] text-muted-foreground tracking-wider uppercase font-bold whitespace-nowrap">Engineering & Consultancy</p>
             </div>
           </Link>
 
